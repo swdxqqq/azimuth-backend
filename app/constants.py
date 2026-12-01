@@ -27,7 +27,7 @@ COUNTRY_CODES: Dict[str, str] = {
     'Egypt': 'EG', 'South Africa': 'ZA', 'Morocco': 'MA',
     'Tunisia': 'TN', 'Algeria': 'DZ', 'Nigeria': 'NG',
     'Kenya': 'KE', 'Ghana': 'GH', 'Senegal': 'SN',
-    'UAE': 'AE', 'Saudi Arabia': 'SA', 'Qatar': 'QA',
+    'UAE': 'AE', 'United Arab Emirates': 'AE', 'Saudi Arabia': 'SA', 'Qatar': 'QA',
     'Kuwait': 'KW', 'Bahrain': 'BH', 'Oman': 'OM',
     'Jordan': 'JO', 'Lebanon': 'LB', 'Iran': 'IR',
     'Iraq': 'IQ', 'Kazakhstan': 'KZ', 'Uzbekistan': 'UZ',
@@ -93,6 +93,11 @@ COUNTRY_CURRENCY: Dict[str, str] = {
     "Poland": "PLN", "Hungary": "HUF", "Croatia": "EUR",
     "Slovakia": "EUR", "Lithuania": "EUR", "Latvia": "EUR",
     "Estonia": "EUR", "Malta": "EUR", "Cyprus": "EUR",
+    "Albania": "ALL", "Armenia": "AMD", "Serbia": "RSD",
+    "Bulgaria": "EUR", "Romania": "RON", "Bosnia And Herzegovina": "BAM",
+    "Georgia": "GEL", "North Macedonia": "MKD", "Azerbaijan": "AZN",
+    "Kazakhstan": "KZT", "Belarus": "BYN", "Moldova": "MDL",
+    "Montenegro": "EUR",
     "Chile": "CLP", "Argentina": "ARS", "Brazil": "BRL",
     "Mexico": "MXN", "Colombia": "COP", "Peru": "PEN",
     "Venezuela": "VES", "Uruguay": "UYU", "Costa Rica": "CRC",
@@ -108,7 +113,8 @@ COUNTRY_CURRENCY: Dict[str, str] = {
     "Oman": "OMR", "Jordan": "JOD", "Lebanon": "LBP",
     "Iran": "IRR", "Iraq": "IQD", "Yemen": "YER",
     "Syria": "SYP", "Bolivia": "BOB", "Ecuador": "USD",
-    "Paraguay": "PYG", "Trinidad and Tobago": "TTD", "Jamaica": "JMD",
+    "Paraguay": "PYG", "Trinidad and Tobago": "TTD",
+    "Trinidad And Tobago": "TTD", "Jamaica": "JMD",
     "Dominican Republic": "DOP", "Guatemala": "GTQ", "Honduras": "HNL",
     "Nicaragua": "NIO", "El Salvador": "USD"
 }
@@ -148,20 +154,22 @@ REGIONS: Dict[str, Set[str]] = {
     'Oceania': {'Australia', 'New Zealand'}
 }
 
-# CSV column to metric type mapping
+# Canonical metric key to CSV column mapping
 METRICS_MAPPING: Dict[str, str] = {
-    'cost_of_living': 'Cost of Living Index',
-    'rent': 'Rent Index',
-    'groceries': 'Groceries Index',
-    'restaurant': 'Restaurant Price Index',
-    'purchasing_power': 'Local Purchasing Power Index',
     'crime': 'Crime Index',
     'safety': 'Safety Index',
     'healthcare': 'Health Care Index',
-    'pollution': 'Pollution Index',
+    'cleanliness': 'Pollution Index',
+    'cost_of_living': 'Cost of Living Index',
+    'rent_index': 'Rent Index',
+    'purchasing_power': 'Local Purchasing Power Index',
     'property_price_to_income': 'Price To Income Ratio',
-    'traffic': 'Traffic Index',
     'climate': 'climate_comfort_score',
     'internet_speed': 'internet_speed_mbps',
-    'visa_score': 'visa_score'
+    'traffic': 'Traffic Index',
+    'visa_score': 'visa_score',
+    'cost_of_living_plus_rent': 'Cost of Living Plus Rent Index',
+    'groceries': 'Groceries Index',
+    'restaurant': 'Restaurant Price Index',
+    'climate_avg_temp': 'climate_avg_temp',
 }
