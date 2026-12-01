@@ -6,6 +6,12 @@ from app.clients.imf_client import IMFClient
 
 
 class EconomyService:
+    HISTORY_START_YEAR = 2020
+    HISTORY_END_YEAR = 2024
+    LATEST_YEAR = 2025
+    INDICATOR_TYPES = ("gdp_per_capita", "inflation", "unemployment")
+    CACHE_SOURCE = "IMF WEO 2020-2025"
+
     def __init__(self, db: Session):
         self.db = db
         self.imf_client = IMFClient()
@@ -24,8 +30,9 @@ class EconomyService:
         if not api_data:
             return None
 
-        self._save_to_cache(country.id, api_data)
-        return api_data
+        response = {**api_data, "country_id": country.id}
+        self._save_to_cache(country.id, response)
+        return response
 
     def _get_from_cache(self, country_id: int) -> Optional[Dict]:
         indicators = self.db.query(EconomicIndicator).filter(
@@ -35,7 +42,20 @@ class EconomyService:
         if not indicators:
             return None
 
-        latest = max(indicators, key=lambda x: x.updated_at)
+        relevant = [
+            indicator
+            for indicator in indicators
+            if self.HISTORY_START_YEAR <= indicator.year <= self.LATEST_YEAR
+            and indicator.indicator_type in self.INDICATOR_TYPES
+            and indicator.source == self.CACHE_SOURCE
+        ]
+        latest = max(
+            (indicator for indicator in relevant if indicator.updated_at is not None),
+            key=lambda indicator: indicator.updated_at,
+            default=None,
+        )
+        if latest is None:
+            return None
         now = datetime.now(timezone.utc)
         updated_at = latest.updated_at
         if updated_at.tzinfo is None:
@@ -43,56 +63,77 @@ class EconomyService:
         if now - updated_at > timedelta(days=30):
             return None
 
-        result = {
+        values_by_year = {}
+        for indicator in relevant:
+            year_values = values_by_year.setdefault(
+                indicator.year,
+                {"year": indicator.year, **{name: None for name in self.INDICATOR_TYPES}},
+            )
+            year_values[indicator.indicator_type] = indicator.value
+
+        history = [
+            values_by_year[year]
+            for year in sorted(values_by_year)
+            if year <= self.HISTORY_END_YEAR
+        ]
+        if not history:
+            return None
+
+        latest_year = (
+            self.LATEST_YEAR if self.LATEST_YEAR in values_by_year else history[-1]["year"]
+        )
+        latest_values = values_by_year[latest_year]
+        return {
             "country_id": country_id,
-            "year": indicators[0].year,
-            "gdp_per_capita": None,
-            "inflation": None,
-            "unemployment": None,
+            **latest_values,
+            "is_estimate": latest_year == self.LATEST_YEAR,
+            "history": history,
         }
 
-        for ind in indicators:
-            if ind.indicator_type == "gdp_per_capita":
-                result["gdp_per_capita"] = ind.value
-            elif ind.indicator_type == "inflation":
-                result["inflation"] = ind.value
-            elif ind.indicator_type == "unemployment":
-                result["unemployment"] = ind.value
-
-        return result
-
     def _save_to_cache(self, country_id: int, data: Dict):
+        points_by_year = {}
+        for point in data.get("history") or []:
+            try:
+                year = int(point["year"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if self.HISTORY_START_YEAR <= year <= self.HISTORY_END_YEAR:
+                points_by_year[year] = {**point, "year": year}
+
+        try:
+            latest_year = int(data.get("year", self.LATEST_YEAR))
+        except (TypeError, ValueError):
+            latest_year = None
+        if latest_year is not None and self.HISTORY_START_YEAR <= latest_year <= self.LATEST_YEAR:
+            points_by_year[latest_year] = {
+                "year": latest_year,
+                **{name: data.get(name) for name in self.INDICATOR_TYPES},
+            }
+
+        valid_points = [points_by_year[year] for year in sorted(points_by_year)]
+
+        if not valid_points or not any(
+            point["year"] <= self.HISTORY_END_YEAR for point in valid_points
+        ):
+            return
+
         self.db.query(EconomicIndicator).filter(
-            EconomicIndicator.country_id == country_id
+            EconomicIndicator.country_id == country_id,
+            EconomicIndicator.indicator_type.in_(self.INDICATOR_TYPES),
         ).delete()
 
-        year = data.get("year", 2025)
-        
-        if data.get("gdp_per_capita") is not None:
-            self.db.add(EconomicIndicator(
-                country_id=country_id,
-                year=year,
-                indicator_type="gdp_per_capita",
-                value=data["gdp_per_capita"],
-                source="IMF WEO"
-            ))
-
-        if data.get("inflation") is not None:
-            self.db.add(EconomicIndicator(
-                country_id=country_id,
-                year=year,
-                indicator_type="inflation",
-                value=data["inflation"],
-                source="IMF WEO"
-            ))
-
-        if data.get("unemployment") is not None:
-            self.db.add(EconomicIndicator(
-                country_id=country_id,
-                year=year,
-                indicator_type="unemployment",
-                value=data["unemployment"],
-                source="IMF WEO"
-            ))
+        for point in valid_points:
+            year = point["year"]
+            for indicator_type in self.INDICATOR_TYPES:
+                value = point.get(indicator_type)
+                if value is None:
+                    continue
+                self.db.add(EconomicIndicator(
+                    country_id=country_id,
+                    year=year,
+                    indicator_type=indicator_type,
+                    value=float(value),
+                    source=self.CACHE_SOURCE,
+                ))
 
         self.db.commit()
