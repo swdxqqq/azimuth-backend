@@ -58,8 +58,8 @@ API документация: http://localhost:8000/docs
 
 Выберите **New → Web Service**, подключите GitHub-репозиторий и укажите:
 
-- ветку `main` (или актуальную ветку для деплоя);
-- **Root Directory:** оставьте пустым — Dockerfile находится в корне репозитория;
+- ветку `feature` (или актуальную ветку для деплоя);
+- **Root Directory:** `azimuth-backend`;
 - **Language:** Docker;
 - **Dockerfile Path:** `Dockerfile`;
 - **Instance Type:** Free;
